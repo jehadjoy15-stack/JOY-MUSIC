@@ -45,24 +45,37 @@ class SimpMusicLyricsProvider(
         val data = checkNotNull(root["data"]?.jsonArray) { "Missing lyrics data" }
         if (data.isEmpty()) return null
 
+        val usableTracks =
+            data
+                .map { it.jsonObject }
+                .filter { obj ->
+                    !obj["richSyncLyrics"]?.jsonPrimitive?.contentOrNull.isNullOrBlank() ||
+                        !obj["syncedLyrics"]?.jsonPrimitive?.contentOrNull.isNullOrBlank()
+                }
+        if (usableTracks.isEmpty()) return null
+
         val tracks =
             if (duration != null && duration > 0) {
                 val dSec = (duration / 1000).toInt()
-                val filtered = data.filter { abs((it.jsonObject["durationSeconds"]?.jsonPrimitive?.intOrNull ?: 0) - dSec) <= 10 }
-                filtered.ifEmpty { data.toList() }
+                usableTracks.filter { obj ->
+                    val trackDuration = obj["durationSeconds"]?.jsonPrimitive?.intOrNull ?: 0
+                    trackDuration > 0 && abs(trackDuration - dSec) <= 5
+                }
             } else {
-                data.toList()
+                usableTracks
             }
+        if (tracks.isEmpty()) return null
 
-        val best =
-            if (duration != null) {
-                val dSec = (duration / 1000).toInt()
-                tracks.minByOrNull { abs((it.jsonObject["durationSeconds"]?.jsonPrimitive?.intOrNull ?: 0) - dSec) }
-            } else {
-                tracks.firstOrNull() ?: return null
-            }
+        val dSec = if (duration != null && duration > 0) (duration / 1000).toInt() else null
+        val obj =
+            tracks.minWithOrNull(
+                compareBy(
+                    { if (!it["richSyncLyrics"]?.jsonPrimitive?.contentOrNull.isNullOrBlank()) 0 else 1 },
+                    { if (dSec != null) abs((it["durationSeconds"]?.jsonPrimitive?.intOrNull ?: 0) - dSec) else 0 },
+                    { -(it["vote"]?.jsonPrimitive?.intOrNull ?: 0) },
+                ),
+            ) ?: return null
 
-        val obj = best!!.jsonObject
         val rawLyrics =
             obj["richSyncLyrics"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                 ?: obj["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
