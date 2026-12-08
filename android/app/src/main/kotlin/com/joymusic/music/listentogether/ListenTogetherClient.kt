@@ -12,6 +12,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.Toast
@@ -588,8 +590,9 @@ class ListenTogetherClient
         // Pending actions to execute when connected
         private var pendingAction: PendingAction? = null
 
-        // Wake lock to keep connection alive when in a room
+        // Wake lock and Wi-Fi lock to keep connection alive when in a room
         private var wakeLock: PowerManager.WakeLock? = null
+        private var wifiLock: WifiManager.WifiLock? = null
 
         // Track notification IDs for join requests to dismiss them from both UI and notification actions
         private val joinRequestNotifications = mutableMapOf<String, Int>()
@@ -617,9 +620,9 @@ class ListenTogetherClient
             OkHttpClient
                 .Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
-                .pingInterval(60, TimeUnit.SECONDS) // Match server ping interval
+                .pingInterval(20, TimeUnit.SECONDS)
                 .build()
 
         private fun normalizeServerUrl(url: String): String {
@@ -877,6 +880,18 @@ class ListenTogetherClient
                 wakeLock?.release()
             }
             wakeLock?.acquire(10 * 60 * 1000L)
+            if (wifiLock == null) {
+                val wifiManager = context.applicationContext.getSystemService<WifiManager>()
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                wifiLock = wifiManager?.createWifiLock(mode, "JoyMusic:ListenTogetherWifi")
+            }
+            if (wifiLock?.isHeld == false) {
+                wifiLock?.acquire()
+            }
             log(LogLevel.DEBUG, "Wake lock acquired")
         }
 
@@ -884,6 +899,9 @@ class ListenTogetherClient
             if (wakeLock?.isHeld == true) {
                 wakeLock?.release()
                 log(LogLevel.DEBUG, "Wake lock released")
+            }
+            if (wifiLock?.isHeld == true) {
+                wifiLock?.release()
             }
         }
 
@@ -2036,7 +2054,7 @@ class ListenTogetherClient
 
             if (webSocket != null) {
                 try {
-                    webSocket?.close(1000, "Forcing reconnection")
+                    webSocket?.close(4000, "Forcing reconnection")
                 } catch (e: Exception) {
                     log(LogLevel.DEBUG, "Error closing WebSocket", e.message)
                 }
