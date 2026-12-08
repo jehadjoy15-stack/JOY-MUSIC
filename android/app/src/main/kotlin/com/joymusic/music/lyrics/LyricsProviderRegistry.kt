@@ -8,6 +8,9 @@ package com.joymusic.music.lyrics
 object LyricsProviderRegistry {
     private val providerMap = mapOf(
         "BetterLyrics" to BetterLyricsProvider,
+        "Unison" to UnisonLyricsProvider,
+        "lrc.red" to LrcredLyricsProvider,
+        "SimpMusic" to SimpMusicLyricsProvider,
         "Paxsenix" to PaxsenixLyricsProvider,
         "LrcLib" to LrcLibLyricsProvider,
         "KuGou" to KuGouLyricsProvider,
@@ -27,7 +30,8 @@ object LyricsProviderRegistry {
         if (orderString.isBlank()) {
             return getDefaultProviderOrder()
         }
-        return orderString.split(",").map { it.trim() }.filter { it in providerNames }
+        val saved = orderString.split(",").map { it.trim() }.filter { it in providerNames }
+        return saved + getDefaultProviderOrder().filter { it !in saved }
     }
 
     fun serializeProviderOrder(providers: List<String>): String {
@@ -36,6 +40,9 @@ object LyricsProviderRegistry {
 
     fun getDefaultProviderOrder(): List<String> = listOf(
         "BetterLyrics",
+        "Unison",
+        "lrc.red",
+        "SimpMusic",
         "LrcLib",
         "KuGou",
         "Paxsenix",
