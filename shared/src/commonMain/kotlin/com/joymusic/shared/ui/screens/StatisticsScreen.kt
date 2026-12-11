@@ -148,6 +148,7 @@ import com.joymusic.shared.ui.statistics.StatisticsDateRange
 import com.joymusic.shared.ui.statistics.StatisticsDateRangePicker
 import com.joymusic.shared.ui.statistics.StatisticsPeriodMode
 import com.joymusic.shared.ui.statistics.StatisticsShareDialog
+import com.joymusic.shared.ui.statistics.YearlyReviewDialog
 import com.joymusic.shared.ui.statistics.calendarRange
 import com.joymusic.shared.ui.statistics.canExportStatistics
 import com.joymusic.shared.ui.statistics.statisticsDateRangeLabel
@@ -228,9 +229,16 @@ fun StatisticsScreen(
     onArtistVisible: (suspend (StatisticsItem) -> Unit)? = null,
 ) {
     var detail by remember { mutableStateOf<StatisticsDetail?>(null) }
+    var showYearlyReview by remember { mutableStateOf(false) }
     val openDetail: (StatisticsDetail) -> Unit = onOpenDetail ?: { detail = it }
     val motion = rememberNavigationMotion()
     NavigationBackHandler(enabled = detail != null, onBack = { detail = null })
+    if (showYearlyReview) {
+        YearlyReviewDialog(
+            state = state,
+            onDismiss = { showYearlyReview = false },
+        )
+    }
     var shareSnapshot by remember { mutableStateOf<StatisticsUiState?>(null) }
     shareSnapshot?.let { snapshot ->
         val period = statisticsPeriodLabel(snapshot)
@@ -376,6 +384,25 @@ fun StatisticsScreen(
                                                 Icon(JoyMusicIcons.Rounded.Shuffle, null)
                                                 Spacer(Modifier.width(8.dp))
                                                 Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.titleMedium)
+                                            }
+                                            androidx.compose.material3.FilledTonalButton(
+                                                onClick = {
+                                                    if (state.period != StatisticsPeriod.YEAR) {
+                                                        onPeriodSelected(StatisticsPeriod.YEAR)
+                                                    }
+                                                    showYearlyReview = true
+                                                },
+                                                enabled = !state.isLoading && state.errorMessage == null,
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .height(ButtonDefaults.MediumContainerHeight)
+                                                        .tvFocusHighlight(CircleShape),
+                                                shapes = ButtonDefaults.shapes(),
+                                            ) {
+                                                Icon(JoyMusicIcons.Outlined.AutoAwesome, null)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text("Yearly Review", style = MaterialTheme.typography.titleMedium)
                                             }
                                             HorizontalDivider(Modifier.padding(top = 8.dp))
                                         }
