@@ -17,7 +17,7 @@ internal fun playbackTargetBufferBytes(hasVideo: Boolean): Int =
         2 * 1024 * 1024
     }
 
-internal fun createPlaybackLoadControl(bufferForPlaybackMs: Int = 2_000): DefaultLoadControl = PlaybackLoadControl(bufferForPlaybackMs)
+internal fun createPlaybackLoadControl(bufferForPlaybackMs: Int = 500): DefaultLoadControl = PlaybackLoadControl(bufferForPlaybackMs)
 
 private class PlaybackLoadControl(
     bufferForPlaybackMs: Int,
@@ -29,8 +29,8 @@ private class PlaybackLoadControl(
         20_000,
         bufferForPlaybackMs,
         bufferForPlaybackMs,
-        5_000,
-        5_000,
+        1_500,
+        1_500,
         C.LENGTH_UNSET,
         false,
         false,

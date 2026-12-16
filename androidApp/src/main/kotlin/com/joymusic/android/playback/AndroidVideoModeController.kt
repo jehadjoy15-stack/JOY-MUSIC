@@ -32,6 +32,7 @@ import com.joymusic.shared.youtube.playback.PlaybackResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -315,6 +316,7 @@ internal class AndroidVideoModeController(
             scope.launch {
                 try {
                     var playbackSong = sourceSong
+                    var pendingVideoMetadata: kotlinx.coroutines.Deferred<SongItem?>? = null
                     var positionMap: CounterpartPositionMap? = null
                     val originalAudio = originalAudioForVideo(sourceSong.id, videoModeSongId, videoModeOriginalAudioSong)
                     if (wantVideo && !sourceSong.isVideoSong && !isPodcastEpisode) {
@@ -327,8 +329,8 @@ internal class AndroidVideoModeController(
                                     result.videoId,
                                     result.positionMap != null,
                                 )
-                                playbackSong = GlobalYouTubeRepository.instance.getSongMetadata(result.videoId)
-                                    ?: throw IOException(getString(Res.string.music_video_unavailable))
+                                playbackSong = sourceSong.copy(id = result.videoId, musicVideoType = "MUSIC_VIDEO_TYPE_OMV")
+                                pendingVideoMetadata = async { GlobalYouTubeRepository.instance.getSongMetadata(result.videoId) }
                                 positionMap = result.positionMap
                             }
 
@@ -410,6 +412,7 @@ internal class AndroidVideoModeController(
                     if (!canCommit()) return@launch
                     val result =
                         withPlaybackLoading { fetchPlaybackResource(playbackSong, wantVideo) }
+                    pendingVideoMetadata?.await()?.let { playbackSong = it }
                     if (!canCommit()) {
                         Timber.tag(MUSIC_VIDEO_TAG).d(
                             "mode result discarded generation=%d targetVideoId=%s reason=stale_target",

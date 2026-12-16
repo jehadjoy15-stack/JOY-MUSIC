@@ -405,6 +405,9 @@ fun FrameWindowScope.WindowsWindowFrame(
                 onWindowInsetUpdate = { paddingInset.insets = it },
             )
         }
+    DisposableEffect(procedure) {
+        onDispose { procedure.detach() }
+    }
 
     val previousIcon = remember { TaskbarIconSource.FromFile(IconResources.toTempFile("previous.ico")) }
     val playIcon = remember { TaskbarIconSource.FromFile(IconResources.toTempFile("play.ico")) }
@@ -991,6 +994,9 @@ fun FrameWindowScope.WindowsMiniPlayerWindowFrame(
                 onWindowInsetUpdate = { paddingInset.insets = it },
             )
         }
+    DisposableEffect(procedure) {
+        onDispose { procedure.detach() }
+    }
 
     LaunchedEffect(window) {
         val hwnd = procedure.windowHandle

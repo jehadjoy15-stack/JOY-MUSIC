@@ -719,13 +719,20 @@ class LyricsTranslationClient(
         maxTokens: Int,
         temperature: Double,
     ): Result<String> {
-        val effectiveModel = model.ifBlank { "gemini-flash-latest" }
-        val url =
-            baseUrl
-                .ifBlank {
+        val effectiveModel = model.trim().removePrefix("models/").ifBlank { "gemini-2.5-flash-lite" }
+        val normalizedBase = baseUrl.trim()
+        val urlTemplate =
+            when {
+                normalizedBase.isBlank() ->
                     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-                }.replace("{model}", effectiveModel)
-        val body = buildGeminiRequestBody(systemPrompt, userPrompt, temperature, maxTokens, schema)
+                normalizedBase.contains("{model}") -> normalizedBase
+                normalizedBase.contains(":generateContent") -> normalizedBase
+                normalizedBase.contains("generativelanguage.googleapis.com") ->
+                    "${normalizedBase.trimEnd('/')}/models/{model}:generateContent"
+                else -> normalizedBase
+            }
+        val url = urlTemplate.replace("{model}", effectiveModel)
+        val body = buildGeminiRequestBody(systemPrompt, userPrompt, temperature, maxTokens, schema, effectiveModel)
         val response =
             httpClient.post(url) {
                 contentType(ContentType.Application.Json)
@@ -748,6 +755,7 @@ class LyricsTranslationClient(
         temperature: Double,
         maxTokens: Int,
         schema: JsonObject,
+        model: String = "",
     ): JsonObject =
         buildJsonObject {
             put(
@@ -771,6 +779,16 @@ class LyricsTranslationClient(
                     put("maxOutputTokens", JsonPrimitive(maxTokens))
                     put("responseMimeType", JsonPrimitive("application/json"))
                     put("responseSchema", geminiSchema(schema))
+                    if ((model.contains("2.5") || model.contains("flash-latest", ignoreCase = true)) &&
+                        !model.contains("pro", ignoreCase = true)
+                    ) {
+                        put(
+                            "thinkingConfig",
+                            buildJsonObject {
+                                put("thinkingBudget", JsonPrimitive(0))
+                            },
+                        )
+                    }
                 },
             )
         }

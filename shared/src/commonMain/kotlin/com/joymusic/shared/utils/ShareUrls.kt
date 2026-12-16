@@ -1,7 +1,7 @@
 package com.joymusic.shared.utils
 
 object ShareUrls {
-    private const val MUSIC_DOMAIN = "https://music.youtube.com"
+    private const val MUSIC_DOMAIN = "https://joymusic.site"
 
     fun song(
         videoId: String,

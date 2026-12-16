@@ -75,6 +75,8 @@ internal class ComposeWindowProcedure(
         const val WM_NCDESTROY = 0x0082
         const val WM_COMMAND = 0x0111
         const val THBN_CLICKED = 0x1800L
+        val activeProcedures: MutableSet<ComposeWindowProcedure> =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.IdentityHashMap()))
     }
 
     private val windowPointer =
@@ -156,15 +158,48 @@ internal class ComposeWindowProcedure(
         }
 
     init {
+        activeProcedures.add(this)
         enableResizability()
         enableBorderAndShadow()
         // The window is already shown with the startup screen, so Windows keeps the native title bar until it recomputes the frame.
         User32Extend.instance?.SetWindowPos(windowHandle, null, 0, 0, 0, 0, SWP_FRAME_ONLY)
     }
 
+    fun detach() {
+        if (isDestroyed) return
+        isDestroyed = true
+        skiaLayerProcedure?.detach()
+        if (Pointer.nativeValue(defaultWindowProcedure.toPointer()) != -1L) {
+            runCatching {
+                User32Extend.instance?.SetWindowLongPtr(windowHandle, WinUser.GWL_WNDPROC, defaultWindowProcedure.toPointer())
+            }
+        }
+        activeProcedures.remove(this)
+    }
+
     var isFullscreen: Boolean = false
 
     override fun callback(
+        hWnd: HWND,
+        uMsg: Int,
+        wParam: WPARAM,
+        lParam: LPARAM,
+    ): LRESULT {
+        return try {
+            val result = handleCallback(hWnd, uMsg, wParam, lParam)
+            if (uMsg == WM_NCDESTROY) {
+                detach()
+            }
+            result
+        } catch (t: Throwable) {
+            AppLogger.warning("WindowProc", "Exception in ComposeWindowProcedure for uMsg=$uMsg", t)
+            runCatching {
+                User32Extend.instance?.CallWindowProc(defaultWindowProcedure, hWnd, uMsg, wParam, lParam) ?: LRESULT(0)
+            }.getOrDefault(LRESULT(0))
+        }
+    }
+
+    private fun handleCallback(
         hWnd: HWND,
         uMsg: Int,
         wParam: WPARAM,
@@ -308,18 +343,28 @@ internal class ComposeWindowProcedure(
             }
 
             WM_SETTINGCHANGE -> {
-                val changedKey = lParam.toLong().takeIf { it != 0L }?.let { Pointer(it).getWideString(0) }
+                val changedKey =
+                    runCatching {
+                        lParam.toLong().takeIf { it > 0x10000L }?.let { Pointer(it).getWideString(0) }
+                    }.getOrNull()
                 if (changedKey == "ImmersiveColorSet") {
-                    windowTheme = currentSystemTheme
-                    windowFrameColor = currentAccentColor()
-                    isWindowFrameAccentColorEnabled = isAccentColorWindowFrame()
+                    EventQueue.invokeLater {
+                        if (!isDestroyed) {
+                            windowTheme = currentSystemTheme
+                            windowFrameColor = currentAccentColor()
+                            isWindowFrameAccentColorEnabled = isAccentColorWindowFrame()
+                        }
+                    }
                 }
                 User32Extend.instance?.CallWindowProc(defaultWindowProcedure, hWnd, uMsg, wParam, lParam) ?: LRESULT(0)
             }
 
             else -> {
                 if (uMsg == WM_ACTIVATE) {
-                    isWindowActive = wParam.toInt() != WA_INACTIVE
+                    val active = wParam.toInt() != WA_INACTIVE
+                    EventQueue.invokeLater {
+                        if (!isDestroyed) isWindowActive = active
+                    }
                 }
                 if (uMsg == WM_NCMOUSEMOVE) {
                     skiaLayerProcedure?.let {

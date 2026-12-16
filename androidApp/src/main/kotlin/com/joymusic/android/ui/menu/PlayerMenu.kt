@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.joymusic.android.LocalListenTogetherManager
 import com.joymusic.android.LocalPlaylistAdder
+import com.joymusic.android.clip.AudioClipDialog
 import com.joymusic.android.listentogether.AndroidListenTogetherManager
 import com.joymusic.android.playback.AudioCacheManager
 import com.joymusic.android.playback.LocalPlayerConnection
@@ -188,6 +189,19 @@ fun PlayerMenu(
     val isTv = LocalIsTv.current
     val menuSheetState = rememberModalSheetState()
     var showPlaybackSpeed by remember { mutableStateOf(false) }
+    var showAudioClipDialog by remember { mutableStateOf(false) }
+    if (showAudioClipDialog) {
+        currentSong?.toSongItem()?.let { clipSong ->
+            AudioClipDialog(
+                isVisible = true,
+                song = clipSong,
+                initialLyrics = uiState.lyrics,
+                initialRawLyrics = uiState.rawLyrics,
+                onDismiss = { showAudioClipDialog = false },
+            )
+            if (!isTv) return
+        }
+    }
     var showEqualizer by remember { mutableStateOf(false) }
     if (showEqualizer) {
         EqualizerDialog(
@@ -531,6 +545,21 @@ fun PlayerMenu(
                                             )?.let(::add)
                                         },
                                 )
+                            }
+
+                            if (currentSong != null && !isTv) {
+                                item {
+                                    PlayerMenuActionGroup(
+                                        actions =
+                                            listOf(
+                                                PlayerMenuAction(
+                                                    icon = JoyMusicIcons.Outlined.Share,
+                                                    title = "Share clip / Lyrics video",
+                                                    onClick = { showAudioClipDialog = true },
+                                                ),
+                                            ),
+                                    )
+                                }
                             }
 
                             if (Settings.shared.listenTogetherEnabled) {

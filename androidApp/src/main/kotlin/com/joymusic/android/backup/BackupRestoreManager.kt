@@ -146,7 +146,7 @@ class BackupRestoreManager(
                 database.useReaderConnection { }
                 val databasePath = context.getDatabasePath(BACKUP_DATABASE_ENTRY).path
                 val snapshot = File(context.cacheDir, "backup-$BACKUP_DATABASE_ENTRY").canonicalFile
-                val archive = File(context.cacheDir, "metrolist-backup.zip.tmp").canonicalFile
+                val archive = File(context.cacheDir, "joymusic-backup.zip.tmp").canonicalFile
                 check(snapshot.parentFile?.let { it.mkdirs() || it.isDirectory } != false) { "Could not create backup directory" }
                 snapshot.delete()
                 archive.delete()

@@ -216,29 +216,6 @@ fun UpdatesScreen(
                 ),
         )
 
-        SettingsSubScreenGroup(
-            title = stringResource(Res.string.updates_share_app),
-            items =
-                listOf(
-                    SettingsSubScreenItem(
-                        title = stringResource(Res.string.updates_share_apk),
-                        icon = JoyMusicIcons.Outlined.Share,
-                        onClick = {
-                            scope.launch {
-                                try {
-                                    shareInstalledApk(context)
-                                } catch (error: CancellationException) {
-                                    throw error
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, shareApkError, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        description = stringResource(Res.string.settings_share_apk_summary),
-                    ),
-                ),
-        )
-
         if (releases.isNotEmpty()) {
             val locale = LocalConfiguration.current.locales[0]
             val formatter = remember(locale) { RelativeDateTimeFormatter.getInstance(locale) }
@@ -285,9 +262,9 @@ private suspend fun shareInstalledApk(context: Context) {
             val now = System.currentTimeMillis()
             directory
                 .listFiles()
-                ?.filter { it.name.startsWith("metrolist-") && now - it.lastModified() > APK_SHARE_CACHE_MAX_AGE_MS }
+                ?.filter { it.name.startsWith("joymusic-") && now - it.lastModified() > APK_SHARE_CACHE_MAX_AGE_MS }
                 ?.forEach(File::delete)
-            val destination = File.createTempFile("metrolist-", ".apk", directory)
+            val destination = File.createTempFile("joymusic-", ".apk", directory)
             try {
                 sourceApk.copyTo(destination, overwrite = true)
                 FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", destination)
