@@ -39,6 +39,7 @@ import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import com.joymusic.android.App
 import com.joymusic.android.LocalPlaylistAdder
+import com.joymusic.android.clip.AudioClipDialog
 import com.joymusic.android.deviceconnect.AndroidDeviceConnect
 import com.joymusic.android.listentogether.AndroidListenTogetherManager
 import com.joymusic.android.playback.PlayerConnection
@@ -331,6 +332,7 @@ class AndroidPlayerPlatform(
         val song = uiState.currentSong ?: return null
         val context = LocalContext.current
         var selectedText by remember(song.id) { mutableStateOf<String?>(null) }
+        var videoClipLyrics by remember(song.id) { mutableStateOf<String?>(null) }
         val shareTitle = stringResource(Res.string.share_lyrics)
         PopupContent(selectedText) { text ->
             LyricsShareDialog(
@@ -352,7 +354,16 @@ class AndroidPlayerPlatform(
                         ),
                     )
                 },
+                onCreateVideo = { videoClipLyrics = text },
                 onDismiss = { selectedText = null },
+            )
+        }
+        if (videoClipLyrics != null) {
+            AudioClipDialog(
+                isVisible = true,
+                song = song.toSongItem(),
+                initialSelectedLyrics = videoClipLyrics,
+                onDismiss = { videoClipLyrics = null },
             )
         }
         return { selectedText = it }

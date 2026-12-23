@@ -102,6 +102,7 @@ enum class ImportSourceType(
     APPLE_MUSIC("Apple Music"),
     DEEZER("Deezer"),
     YOUTUBE("YouTube Music"),
+    JOYMUSIC("JoyMusic"),
     TIDAL("Tidal"),
     AMAZON("Amazon Music"),
     FILE_OR_TEXT("File / Text"),
@@ -118,6 +119,7 @@ object UnifiedPlaylistImporter {
             SpotifyUrlPlaylistImporter.canHandle(trimmed) -> ImportSourceType.SPOTIFY
             trimmed.contains("music.apple.com") || trimmed.startsWith("pl.") -> ImportSourceType.APPLE_MUSIC
             DeezerPlaylistImporter.canHandle(trimmed) -> ImportSourceType.DEEZER
+            trimmed.contains("joymusic.site") || trimmed.startsWith("joymusic://") -> ImportSourceType.JOYMUSIC
             trimmed.contains("youtube.com") || trimmed.contains("youtu.be") -> ImportSourceType.YOUTUBE
             trimmed.contains("tidal.com") -> ImportSourceType.TIDAL
             AmazonMusicPlaylistImporter.canHandle(trimmed) -> ImportSourceType.AMAZON
@@ -129,6 +131,7 @@ object UnifiedPlaylistImporter {
         val trimmed = input.trim()
         val source = detectSource(trimmed)
         return source == ImportSourceType.YOUTUBE ||
+            source == ImportSourceType.JOYMUSIC ||
             (source == ImportSourceType.UNKNOWN && trimmed.matches(bareYouTubePlaylistId))
     }
 
@@ -174,7 +177,7 @@ object UnifiedPlaylistImporter {
                         }
                     }
 
-                    ImportSourceType.YOUTUBE -> {
+                    ImportSourceType.YOUTUBE, ImportSourceType.JOYMUSIC -> {
                         val playlistId = PlaylistImportManager.parsePlaylistId(trimmed)
                         if (playlistId != null) {
                             Result.failure(ImportException(ImportErrorKey.YouTubeDedicatedFlow))
@@ -191,7 +194,7 @@ object UnifiedPlaylistImporter {
                 it.copy(
                     provider =
                         source.takeIf { provider ->
-                            provider !in setOf(ImportSourceType.UNKNOWN, ImportSourceType.YOUTUBE) &&
+                            provider !in setOf(ImportSourceType.UNKNOWN, ImportSourceType.YOUTUBE, ImportSourceType.JOYMUSIC) &&
                                 (provider != ImportSourceType.TIDAL || TidalPlaylistImporter.canHandle(trimmed)) &&
                                 (provider != ImportSourceType.AMAZON || AmazonMusicPlaylistImporter.canHandle(trimmed))
                         },

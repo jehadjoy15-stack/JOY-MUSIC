@@ -152,6 +152,10 @@ import com.joymusic.shared.generated.resources.import_provider_spotify
 import com.joymusic.shared.generated.resources.import_provider_spotify_desc
 import com.joymusic.shared.generated.resources.import_provider_tidal
 import com.joymusic.shared.generated.resources.import_provider_tidal_desc
+import com.joymusic.shared.generated.resources.import_paste_joymusic_hint
+import com.joymusic.shared.generated.resources.import_paste_joymusic_link
+import com.joymusic.shared.generated.resources.import_provider_joymusic
+import com.joymusic.shared.generated.resources.import_provider_joymusic_desc
 import com.joymusic.shared.generated.resources.import_provider_youtube
 import com.joymusic.shared.generated.resources.import_provider_youtube_desc
 import com.joymusic.shared.generated.resources.import_review_playlists
@@ -402,6 +406,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
     val spotifySource = stringResource(Res.string.import_provider_spotify)
     val appleMusicSource = stringResource(Res.string.import_provider_apple_music)
     val youtubeSource = stringResource(Res.string.import_provider_youtube)
+    val joymusicSource = stringResource(Res.string.import_provider_joymusic)
     val deezerSource = stringResource(Res.string.import_provider_deezer)
     val tidalSource = stringResource(Res.string.import_provider_tidal)
     val amazonSource = stringResource(Res.string.import_provider_amazon)
@@ -612,6 +617,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 ImportSourceType.SPOTIFY -> spotifySource
                 ImportSourceType.APPLE_MUSIC -> appleMusicSource
                 ImportSourceType.YOUTUBE -> youtubeSource
+                ImportSourceType.JOYMUSIC -> joymusicSource
                 ImportSourceType.DEEZER -> deezerSource
                 ImportSourceType.TIDAL -> tidalSource
                 ImportSourceType.AMAZON -> amazonSource
@@ -631,8 +637,9 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 type = PlaylistImportPreparationType.IMPORT_DATA,
             ) { update ->
                 val ytId = PlaylistImportManager.parsePlaylistId(trimmed)
-                if (ytId != null && (trimmed.contains("youtube.com") || trimmed.contains("youtu.be"))) {
-                    update(ImportProgressState.FetchingMetadata(youtubeSource))
+                if (ytId != null && UnifiedPlaylistImporter.isYouTubePlaylistInput(trimmed)) {
+                    val activeSource = if (sourceType == ImportSourceType.JOYMUSIC) joymusicSource else youtubeSource
+                    update(ImportProgressState.FetchingMetadata(activeSource))
                     val (title, songs, coverUrl) = playlistImportManager.loadYouTubePlaylist(trimmed).getOrThrow()
                     ImportedPlaylistData(
                         title = title,
@@ -644,8 +651,8 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                                     it.id,
                                 )
                             },
-                        source = youtubeSource,
-                        sourceYouTubePlaylistId = PlaylistImportManager.parsePlaylistId(trimmed),
+                        source = activeSource,
+                        sourceYouTubePlaylistId = ytId,
                         coverUrl = coverUrl,
                     )
                 } else {
@@ -1875,6 +1882,20 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                                 titleRes = Res.string.import_provider_youtube,
                                 promptRes = Res.string.import_paste_youtube_link,
                                 hintRes = Res.string.import_paste_youtube_hint,
+                                isMultiline = false,
+                                onSubmit = ::handleLinkOrTextSubmitted,
+                            )
+                        },
+                    ),
+                    SettingsSubScreenItem(
+                        title = stringResource(Res.string.import_provider_joymusic),
+                        description = stringResource(Res.string.import_provider_joymusic_desc),
+                        enabled = controlsEnabled,
+                        onClick = {
+                            openLinkOrTextInput(
+                                titleRes = Res.string.import_provider_joymusic,
+                                promptRes = Res.string.import_paste_joymusic_link,
+                                hintRes = Res.string.import_paste_joymusic_hint,
                                 isMultiline = false,
                                 onSubmit = ::handleLinkOrTextSubmitted,
                             )

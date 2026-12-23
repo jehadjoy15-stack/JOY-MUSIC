@@ -4580,6 +4580,10 @@
     <string name="import_provider_youtube" translatable="false">YouTube Music</string>
     <!-- Translators: Supporting text beneath the provider YouTube option in the playlist import. -->
     <string name="import_provider_youtube_desc">Import public playlists from YouTube or YouTube Music links</string>
+    <!-- Translators: Label for provider JoyMusic in the playlist import. -->
+    <string name="import_provider_joymusic" translatable="false">JoyMusic</string>
+    <!-- Translators: Supporting text beneath the provider JoyMusic option in the playlist import. -->
+    <string name="import_provider_joymusic_desc">Import playlists from JoyMusic share links</string>
     <!-- Translators: Label for provider deezer in the playlist import. -->
     <string name="import_provider_deezer" translatable="false">Deezer</string>
     <!-- Translators: Supporting text beneath the provider deezer option in the playlist import. -->
@@ -4616,6 +4620,14 @@
     <string name="import_paste_youtube_link">Paste YouTube Music link</string>
     <!-- Translators: Input hint for paste YouTube in the playlist import. -->
     <string name="import_paste_youtube_hint" translatable="false">https://music.youtube.com/playlist?list=...</string>
+    <!-- Translators: Label for paste JoyMusic link in the playlist import. -->
+    <string name="import_paste_joymusic_link">Paste JoyMusic link</string>
+    <!-- Translators: Input hint for paste JoyMusic in the playlist import. -->
+    <string name="import_paste_joymusic_hint" translatable="false">https://joymusic.site/playlist?list=...</string>
+    <!-- Translators: Menu action to copy a JoyMusic share link. -->
+    <string name="copy_for_joymusic">Copy for JoyMusic</string>
+    <!-- Translators: Menu action to copy a YouTube Music share link. -->
+    <string name="copy_for_youtube_music">Copy for YouTube Music</string>
     <!-- Translators: Label for paste deezer link in the playlist import. -->
     <string name="import_paste_deezer_link">Paste Deezer link</string>
     <!-- Translators: Input hint for paste deezer in the playlist import. -->
@@ -4854,6 +4866,7 @@
     <string name="audio_track_playback_params_description">Use Android\u0027s AudioTrack for playback speed. For pitch changes, the app switches automatically to software processing. This setting requires an app restart.</string>
     <string name="share_lyrics">Share lyrics</string>
     <string name="share_as_text">Share as text</string>
+    <string name="create_video">Create video</string>
     <string name="customize_colors">Customize colors</string>
     <string name="background_color">Background color</string>
     <string name="text_color">Text color</string>

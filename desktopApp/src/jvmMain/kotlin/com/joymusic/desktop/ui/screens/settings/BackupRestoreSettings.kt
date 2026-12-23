@@ -141,6 +141,10 @@ import com.joymusic.shared.generated.resources.import_provider_spotify
 import com.joymusic.shared.generated.resources.import_provider_spotify_desc
 import com.joymusic.shared.generated.resources.import_provider_tidal
 import com.joymusic.shared.generated.resources.import_provider_tidal_desc
+import com.joymusic.shared.generated.resources.import_paste_joymusic_hint
+import com.joymusic.shared.generated.resources.import_paste_joymusic_link
+import com.joymusic.shared.generated.resources.import_provider_joymusic
+import com.joymusic.shared.generated.resources.import_provider_joymusic_desc
 import com.joymusic.shared.generated.resources.import_provider_youtube
 import com.joymusic.shared.generated.resources.import_provider_youtube_desc
 import com.joymusic.shared.generated.resources.import_status_fetching_metadata
@@ -500,6 +504,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                         ImportSourceType.APPLE_MUSIC -> Res.string.import_provider_apple_music
                         ImportSourceType.DEEZER -> Res.string.import_provider_deezer
                         ImportSourceType.YOUTUBE -> Res.string.import_provider_youtube
+                        ImportSourceType.JOYMUSIC -> Res.string.import_provider_joymusic
                         ImportSourceType.TIDAL -> Res.string.import_provider_tidal
                         ImportSourceType.AMAZON -> Res.string.import_provider_amazon
                         ImportSourceType.FILE_OR_TEXT, ImportSourceType.UNKNOWN -> Res.string.import_provider_file
@@ -516,8 +521,8 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
             liveProgressState = ImportProgressState.FetchingMetadata(initialSource)
             try {
                 val ytId = PlaylistImportManager.parsePlaylistId(trimmed)
-                if (ytId != null && (trimmed.contains("youtube.com") || trimmed.contains("youtu.be"))) {
-                    PlaylistImportStatusManager.updateProgress(statusId, ImportProgressState.FetchingMetadata("YouTube Music"))
+                if (ytId != null && UnifiedPlaylistImporter.isYouTubePlaylistInput(trimmed)) {
+                    PlaylistImportStatusManager.updateProgress(statusId, ImportProgressState.FetchingMetadata(initialSource))
                     val ytResult = playlistImportManager.loadYouTubePlaylist(trimmed)
                     ytResult
                         .onSuccess { (title, songs, coverUrl) ->
@@ -534,7 +539,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                                 ImportedPlaylistData(
                                     title = title,
                                     tracks = tracks,
-                                    source = getString(Res.string.youtube_music),
+                                    source = initialSource,
                                     sourceYouTubePlaylistId = ytId,
                                     coverUrl = coverUrl,
                                 )
@@ -697,6 +702,17 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                                     titleRes = Res.string.import_provider_youtube,
                                     promptRes = Res.string.import_paste_youtube_link,
                                     hintRes = Res.string.import_paste_youtube_hint,
+                                ) { url -> handleLinkOrTextSubmitted(url) }
+                            },
+                        ),
+                        Material3SettingsItem(
+                            title = { Text(stringResource(Res.string.import_provider_joymusic)) },
+                            description = { Text(stringResource(Res.string.import_provider_joymusic_desc)) },
+                            onClick = {
+                                openLinkOrTextInput(
+                                    titleRes = Res.string.import_provider_joymusic,
+                                    promptRes = Res.string.import_paste_joymusic_link,
+                                    hintRes = Res.string.import_paste_joymusic_hint,
                                 ) { url -> handleLinkOrTextSubmitted(url) }
                             },
                         ),

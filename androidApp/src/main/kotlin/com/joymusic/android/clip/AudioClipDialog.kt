@@ -181,8 +181,8 @@ fun AudioClipDialog(
     val paletteColors = remember { mutableStateListOf<Color>() }
     var selectedBgStyle by remember { mutableStateOf(ClipBackgroundStyle.GRADIENT) }
     var selectedBgColor by remember { mutableStateOf<Color?>(null) }
-    var selectedTabIndex by remember(initialStartSeconds) {
-        mutableIntStateOf(if (initialStartSeconds != null) 1 else 0)
+    var selectedTabIndex by remember(initialStartSeconds, initialSelectedLyrics) {
+        mutableIntStateOf(if (initialStartSeconds != null || !initialSelectedLyrics.isNullOrBlank()) 1 else 0)
     }
 
     LaunchedEffect(thumbnailUrl) {
@@ -240,10 +240,62 @@ fun AudioClipDialog(
         }
     }
 
-    LaunchedEffect(lyricsEntries) {
+    LaunchedEffect(lyricsEntries, initialSelectedLyrics, totalDuration) {
         if (lyricsEntries.isNotEmpty()) {
             isRomanizedAvailable = lyricsEntries.any { !it.romanizedText.isNullOrBlank() }
             isTranslatedAvailable = lyricsEntries.any { !it.translatedText.isNullOrBlank() }
+        }
+        if (initialStartSeconds == null && !initialSelectedLyrics.isNullOrBlank() && lyricsEntries.any { it.time in 0L until 1000000L }) {
+            val selectedLines = initialSelectedLyrics.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            if (selectedLines.isNotEmpty()) {
+                fun entryMatchesLine(entry: LyricsEntry, line: String): Boolean {
+                    val normLine = line.trim()
+                    return entry.text.trim().equals(normLine, ignoreCase = true) ||
+                        entry.translatedText?.trim()?.equals(normLine, ignoreCase = true) == true ||
+                        entry.romanizedText?.trim()?.equals(normLine, ignoreCase = true) == true
+                }
+                val nonBlankEntries = lyricsEntries.filter {
+                    it.text.isNotBlank() || !it.translatedText.isNullOrBlank() || !it.romanizedText.isNullOrBlank()
+                }
+                var matchStartIdx = -1
+                var matchEndIdx = -1
+                for (i in nonBlankEntries.indices) {
+                    if (entryMatchesLine(nonBlankEntries[i], selectedLines.first())) {
+                        var j = 0
+                        var k = i
+                        while (j < selectedLines.size && k < nonBlankEntries.size) {
+                            if (entryMatchesLine(nonBlankEntries[k], selectedLines[j])) {
+                                j++
+                            }
+                            k++
+                        }
+                        if (j == selectedLines.size) {
+                            matchStartIdx = i
+                            matchEndIdx = k - 1
+                            break
+                        }
+                    }
+                }
+                if (matchStartIdx == -1) {
+                    val matched = nonBlankEntries.indices.filter { idx ->
+                        selectedLines.any { line -> entryMatchesLine(nonBlankEntries[idx], line) }
+                    }
+                    if (matched.isNotEmpty()) {
+                        matchStartIdx = matched.first()
+                        matchEndIdx = matched.last()
+                    }
+                }
+                if (matchStartIdx in nonBlankEntries.indices && matchEndIdx in matchStartIdx until nonBlankEntries.size) {
+                    val startMs = nonBlankEntries[matchStartIdx].time
+                    val nextTimeMs = nonBlankEntries.getOrNull(matchEndIdx + 1)?.time
+                        ?.let { (it - 100L).coerceAtLeast(nonBlankEntries[matchEndIdx].time + 1000L) }
+                        ?: (nonBlankEntries[matchEndIdx].time + 5000L)
+                    val startSec = (startMs / 1000f).coerceIn(0f, (totalDuration - 1f).coerceAtLeast(0f))
+                    val endSec = (nextTimeMs / 1000f).coerceIn(startSec + 1f, totalDuration)
+                    sliderRange = startSec..endSec
+                    previewCurrentPositionMs = (startSec * 1000f).toLong()
+                }
+            }
         }
     }
 

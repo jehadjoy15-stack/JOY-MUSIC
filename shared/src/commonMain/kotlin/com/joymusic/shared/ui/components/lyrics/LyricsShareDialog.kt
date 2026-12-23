@@ -68,6 +68,7 @@ import com.joymusic.shared.generated.resources.app_name
 import com.joymusic.shared.generated.resources.background_color
 import com.joymusic.shared.generated.resources.blurred_artwork
 import com.joymusic.shared.generated.resources.cancel
+import com.joymusic.shared.generated.resources.create_video
 import com.joymusic.shared.generated.resources.customize_colors
 import com.joymusic.shared.generated.resources.gradient
 import com.joymusic.shared.generated.resources.logo
@@ -116,6 +117,7 @@ fun LyricsShareDialog(
     exportLabel: String,
     onExport: suspend (ImageBitmap) -> Boolean,
     onShareText: (String) -> Unit,
+    onCreateVideo: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     var busy by remember { mutableStateOf(false) }
@@ -356,6 +358,16 @@ fun LyricsShareDialog(
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(Res.string.share_as_text)) }
+                    if (onCreateVideo != null) {
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                onCreateVideo()
+                                onDismiss()
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                        ) { Text(stringResource(Res.string.create_video)) }
+                    }
                     Button(
                         enabled = bitmap != null && !busy,
                         onClick = {

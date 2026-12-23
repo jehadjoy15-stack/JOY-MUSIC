@@ -1445,6 +1445,54 @@ object VideoClipGenerator {
 
         val isRtl = isRtlText(line.text)
 
+        if (isRtl) {
+            // For RTL (Arabic/Hebrew), draw the full line with Paint.Align.CENTER so HarfBuzz shapes
+            // ligatures and word order 100% natively, then clip from right-to-left for the karaoke sweep.
+            val rtlDimPaint = TextPaint(dimPaint).apply { textAlign = Paint.Align.CENTER }
+            val rtlActivePaint = TextPaint(activePaint).apply { textAlign = Paint.Align.CENTER }
+            linesOfWords.forEachIndexed { lineIdx, wordList ->
+                val fullLineText = wordList.joinToString("") { (word, _) ->
+                    word.text + if (word.hasTrailingSpace) " " else ""
+                }.trim()
+                if (fullLineText.isEmpty()) return@forEachIndexed
+                val curY = startY + (lineIdx * lineHeight)
+                val fullWidth = rtlDimPaint.measureText(fullLineText)
+                val rightEdge = centerX + (fullWidth / 2f)
+
+                var sungWidth = 0f
+                val totalWordsWidth = wordList.sumOf { it.second.toDouble() }.toFloat().coerceAtLeast(1f)
+                for ((word, wWidth) in wordList) {
+                    val wordStartMs = (word.startTime * 1000).toLong()
+                    val wordEndMs = (word.endTime * 1000).toLong()
+                    val progress = when {
+                        !isCenterActive -> 0f
+                        currentFrameTimeMs < wordStartMs -> 0f
+                        currentFrameTimeMs >= wordEndMs -> 1f
+                        else -> {
+                            val duration = (wordEndMs - wordStartMs).coerceAtLeast(1L)
+                            ((currentFrameTimeMs - wordStartMs).toFloat() / duration).coerceIn(0f, 1f)
+                        }
+                    }
+                    sungWidth += wWidth * progress
+                }
+                val scaledSungWidth = (sungWidth / totalWordsWidth) * fullWidth
+
+                canvas.drawText(fullLineText, centerX, curY, rtlDimPaint)
+                if (scaledSungWidth > 0.5f) {
+                    canvas.save()
+                    canvas.clipRect(
+                        rightEdge - scaledSungWidth,
+                        curY - baseFontSize * 1.4f,
+                        rightEdge + 8f,
+                        curY + baseFontSize * 0.6f,
+                    )
+                    canvas.drawText(fullLineText, centerX, curY, rtlActivePaint)
+                    canvas.restore()
+                }
+            }
+            return
+        }
+
         linesOfWords.forEachIndexed { lineIdx, wordList ->
             val totalLineWidth = wordList.sumOf { it.second.toDouble() }.toFloat()
             var curX = if (isRtl) centerX + (totalLineWidth / 2f) else centerX - (totalLineWidth / 2f)

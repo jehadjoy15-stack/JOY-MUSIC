@@ -1,5 +1,6 @@
 package com.joymusic.shared.playlistimport
 
+import com.joymusic.shared.utils.normalizeJoyMusicShareUrl
 import io.ktor.http.Url
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -15,7 +16,8 @@ object UniversalPlaylistParser {
 
     private val numberingRegex = Regex("""^\s*(?:\[\d+]|\d+[\.\-\):\s]+)\s*""")
     private val bareYoutubeIdRegex = Regex("[A-Za-z0-9_-]{11}")
-    private val youtubeHosts = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be")
+    private val youtubeHosts =
+        setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "joymusic.site", "www.joymusic.site")
 
     fun parseImportable(text: String): List<PlaylistImportManager.CsvTrack> = importableTracks(parse(text))
 
@@ -287,7 +289,8 @@ object UniversalPlaylistParser {
     }
 
     private fun extractYouTubeUrlVideoId(input: String): String? {
-        val url = runCatching { Url(input.trim()) }.getOrNull() ?: return null
+        val normalized = normalizeJoyMusicShareUrl(input.trim())
+        val url = runCatching { Url(normalized) }.getOrNull() ?: return null
         if (url.protocol.name.lowercase() !in setOf("http", "https") || url.user?.isNotEmpty() == true ||
             url.password?.isNotEmpty() == true
         ) {

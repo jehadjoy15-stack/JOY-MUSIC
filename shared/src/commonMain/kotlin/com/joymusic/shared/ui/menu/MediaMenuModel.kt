@@ -12,9 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
 import com.joymusic.shared.generated.resources.Res
 import com.joymusic.shared.generated.resources.action_download
@@ -25,6 +27,8 @@ import com.joymusic.shared.generated.resources.add_to_queue_desc
 import com.joymusic.shared.generated.resources.artists
 import com.joymusic.shared.generated.resources.block_artist
 import com.joymusic.shared.generated.resources.cancel
+import com.joymusic.shared.generated.resources.copy_for_joymusic
+import com.joymusic.shared.generated.resources.copy_for_youtube_music
 import com.joymusic.shared.generated.resources.delete_downloaded_episodes
 import com.joymusic.shared.generated.resources.delete_playlist
 import com.joymusic.shared.generated.resources.details
@@ -78,6 +82,9 @@ import com.joymusic.shared.model.previewThumbnailUrl
 import com.joymusic.shared.settings.ArtistNameAliases
 import com.joymusic.shared.settings.HiddenHomeItems
 import com.joymusic.shared.settings.displayName
+import com.joymusic.shared.ui.utils.setText
+import com.joymusic.shared.utils.ShareUrls
+import kotlinx.coroutines.launch
 import com.joymusic.shared.settings.displayTitle
 import com.joymusic.shared.ui.components.AlertDialog
 import com.joymusic.shared.ui.components.CollectionPreviews
@@ -546,6 +553,11 @@ fun playlistMediaMenuModel(
     val renameDesc = stringResource(Res.string.rename_playlist_description)
     val deletePlaylistLabel = stringResource(Res.string.delete_playlist)
     val removeFromLibraryLabel = stringResource(Res.string.remove_from_library)
+    val copyForJoyMusicLabel = stringResource(Res.string.copy_for_joymusic)
+    val copyForYouTubeMusicLabel = stringResource(Res.string.copy_for_youtube_music)
+    val clipboard = LocalClipboard.current
+    val copyScope = rememberCoroutineScope()
+    val canShareRemotePlaylist = !playlist.isLocal && !playlist.id.startsWith("auto:")
 
     return collectionMediaMenuModel(
         title = playlist.title,
@@ -572,6 +584,26 @@ fun playlistMediaMenuModel(
         trailingGroups =
             listOf(
                 listOfNotNull(
+                    if (canShareRemotePlaylist) {
+                        action(
+                            icon = JoyMusicIcons.Outlined.Share,
+                            title = copyForJoyMusicLabel,
+                            onDismiss = onDismiss,
+                            onClick = { copyScope.launch { clipboard.setText(ShareUrls.playlist(playlist.id)) } },
+                        )
+                    } else {
+                        null
+                    },
+                    if (canShareRemotePlaylist) {
+                        action(
+                            icon = JoyMusicIcons.Outlined.Share,
+                            title = copyForYouTubeMusicLabel,
+                            onDismiss = onDismiss,
+                            onClick = { copyScope.launch { clipboard.setText(ShareUrls.youtubePlaylist(playlist.id)) } },
+                        )
+                    } else {
+                        null
+                    },
                     onExport?.let {
                         action(JoyMusicIcons.Outlined.Share, exportPlaylistLabel, onDismiss, it)
                     },

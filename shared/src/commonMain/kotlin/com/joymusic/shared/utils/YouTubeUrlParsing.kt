@@ -178,11 +178,12 @@ fun parseYouTubeUrl(value: String): YouTubeUrlParser.ParsedUrl? {
             }
 
             host == "youtube.com" || host.endsWith(".youtube.com") -> {
+                val normalizedPath = url.encodedPath.trimEnd('/')
                 when {
-                    url.encodedPath == "/watch" -> url.parameters["v"]
-                    url.encodedPath.startsWith("/shorts/") -> url.encodedPath.removePrefix("/shorts/").substringBefore('/')
-                    url.encodedPath.startsWith("/live/") -> url.encodedPath.removePrefix("/live/").substringBefore('/')
-                    url.encodedPath.startsWith("/embed/") -> url.encodedPath.removePrefix("/embed/").substringBefore('/')
+                    normalizedPath == "/watch" -> url.parameters["v"]
+                    normalizedPath.startsWith("/shorts/") -> normalizedPath.removePrefix("/shorts/").substringBefore('/')
+                    normalizedPath.startsWith("/live/") -> normalizedPath.removePrefix("/live/").substringBefore('/')
+                    normalizedPath.startsWith("/embed/") -> normalizedPath.removePrefix("/embed/").substringBefore('/')
                     else -> null
                 }
             }
